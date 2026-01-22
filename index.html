@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <!-- Важный мета-тег для мобильных устройств -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SALAMAN: CORE SYSTEM</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+    :root {
+      --neon-blue: #00f3ff;
+      --neon-pink: #bc13fe;
+      --neon-green: #00ff41;
+      --neon-red: #ff0055;
+      --bg-dark: #050505;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-dark);
+      background-image: radial-gradient(circle at 50% 50%, #1a1f35 0%, #000000 100%);
+      color: var(--neon-blue);
+      font-family: 'Share Tech Mono', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent; /* Убираем синий фон при тапе на Android */
+    }
+
+    /* Scanline эффект */
+    body::after {
+      content: " ";
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+      linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      z-index: 10;
+      background-size: 100% 2px, 3px 100%;
+      pointer-events: none;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem); /* Адаптивный шрифт */
+      margin: 10px 0 5px 0;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: #fff;
+      text-align: center;
+      text-shadow:
+              0 0 5px #fff,
+              0 0 10px #fff,
+              0 0 20px var(--neon-blue);
+      animation: flicker 2s infinite alternate;
+    }
+
+    .subtitle {
+      color: var(--neon-pink);
+      margin-bottom: 15px;
+      font-size: clamp(0.7rem, 3vw, 1rem);
+      text-align: center;
+      text-shadow: 0 0 5px var(--neon-pink);
+      opacity: 0.8;
+      padding: 0 10px;
+    }
+
+    .game-container {
+      position: relative;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid #333;
+      border-radius: 15px;
+      box-shadow: 0 0 30px rgba(0, 243, 255, 0.1);
+      backdrop-filter: blur(5px);
+      z-index: 1;
+      width: 95%; /* Ширина контейнера */
+      max-width: 840px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-sizing: border-box;
+    }
+
+    /* Адаптивный Canvas */
+    canvas {
+      border: 2px solid var(--neon-blue);
+      border-radius: 8px;
+      box-shadow: 0 0 15px var(--neon-blue), inset 0 0 20px rgba(0, 0, 0, 0.8);
+      background: #0a0a0a;
+      width: 100%; /* Растягиваем на ширину контейнера */
+      height: auto; /* Сохраняем пропорции */
+      max-width: 800px;
+    }
+
+    .controls {
+      margin-top: 20px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    button {
+      background: rgba(0, 243, 255, 0.1);
+      color: var(--neon-blue);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(1.2rem, 4vw, 1.8rem);
+      padding: 15px 0;
+      width: 100%; /* Кнопка на всю ширину на мобилке */
+      max-width: 400px;
+      border: 2px solid var(--neon-blue);
+      border-radius: 5px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      transition: 0.2s;
+      box-shadow: 0 0 10px var(--neon-blue);
+    }
+
+    button:active {
+      background: var(--neon-blue);
+      color: #000;
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      border-color: #555;
+      color: #555;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    /* Адаптивный Терминал */
+    #terminal {
+      margin-top: 15px;
+      width: 95%;
+      max-width: 840px;
+      height: 100px; /* Чуть меньше на мобилке */
+      background: rgba(10, 10, 10, 0.9);
+      border: 1px solid #333;
+      border-left: 4px solid var(--neon-pink);
+      padding: 10px;
+      overflow-y: hidden;
+      font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+      color: var(--neon-green);
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column-reverse;
+      z-index: 2;
+      box-sizing: border-box;
+    }
+
+    .log-line { margin: 2px 0; word-wrap: break-word; }
+    .log-error { color: var(--neon-red); }
+    .log-win { color: var(--neon-blue); font-weight: bold; }
+
+    @keyframes flicker {
+      0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+      20%, 24%, 55% { opacity: 0.4; }
+    }
+
+    /* Мобильные твики */
+    @media (max-height: 600px) {
+      body { padding: 10px 0; justify-content: flex-start; height: auto; overflow-y: auto; }
+      h1 { font-size: 1.5rem; margin-top: 10px; }
+      .subtitle { display: none; } /* Скрываем подзаголовок на очень низких экранах */
+    }
+  </style>
+</head>
+<body>
+
+<h1>SALAMAN <span style="color:var(--neon-pink)">PROTOCOL</span></h1>
+<div class="subtitle">>> STATUS: MOBILE_UPLINK | TARGET: CRUD_MASTER</div>
+
+<div class="game-container">
+  <!-- Canvas имеет жесткий размер внутренней сетки, но CSS сжимает его -->
+  <canvas id="slotMachine" width="800" height="400"></canvas>
+  <div class="controls">
+    <button id="spinBtn">EXECUTE DEPLOY</button>
+  </div>
+</div>
+
+<div id="terminal">
+  <div class="log-line">> System initialized. Viewport adapted.</div>
+  <div class="log-line">> Ready to receive Files & Signers.</div>
+</div>
+
+<script>
+  const canvas = document.getElementById('slotMachine');
+  const ctx = canvas.getContext('2d');
+  const btn = document.getElementById('spinBtn');
+  const terminalDiv = document.getElementById('terminal');
+
+  // === CONFIGURATION ===
+  // Внутренние размеры остаются HD для четкости
+  const SYMBOL_SIZE = 130;
+  const REEL_COUNT = 3;
+  const REEL_WIDTH = 266;
+
+  const COLORS = {
+    bg: '#0a0a0a',
+    neonBlue: '#00f3ff',
+    neonPink: '#bc13fe',
+    neonGreen: '#00ff41',
+    neonRed: '#ff0055'
+  };
+
+  const symbolTypes = [
+    { char: '📁', name: 'FILE_HANDLE', color: COLORS.neonPink, score: 50 },
+    { char: '✍️', name: 'SIGNER_KEY', color: COLORS.neonBlue, score: 50 },
+    { char: 'GET', name: 'HTTP_GET', color: COLORS.neonGreen, score: 10 },
+    { char: 'POST', name: 'HTTP_POST', color: COLORS.neonGreen, score: 10 },
+    { char: 'PUT', name: 'HTTP_PUT', color: '#ffe600', score: 20 },
+    { char: '500', name: 'CRASH', color: COLORS.neonRed, score: 0 },
+    { char: 'JSON', name: 'PAYLOAD', color: '#ffffff', score: 5 }
+  ];
+
+  // === STATE ===
+  let reels = [];
+  let particles = [];
+  let isSpinning = false;
+  let lastTime = 0;
+  let winOverlayAlpha = 0;
+  let winMessage = "";
+
+  // === LOGIC ===
+
+  class Particle {
+    constructor(x, y, color) {
+      this.x = x;
+      this.y = y;
+      this.color = color;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 8 + 3; // Чуть быстрее частицы
+      this.vx = Math.cos(angle) * speed;
+      this.vy = Math.sin(angle) * speed;
+      this.life = 1.0;
+      this.decay = Math.random() * 0.02 + 0.01;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      this.life -= this.decay;
+    }
+    draw(ctx) {
+      ctx.globalAlpha = Math.max(0, this.life);
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  class Reel {
+    constructor(index) {
+      this.index = index;
+      this.x = index * REEL_WIDTH;
+      this.symbols = [];
+      this.offset = 0;
+      this.speed = 0;
+      this.targetOffset = 0;
+      this.state = 'STOPPED';
+
+      for (let i = 0; i < 50; i++) {
+        this.symbols.push(this.getRandomSymbol());
+      }
+    }
+
+    getRandomSymbol() {
+      const r = Math.random();
+      if (r < 0.28) return symbolTypes[0]; // File (Increased chance)
+      if (r < 0.56) return symbolTypes[1]; // Signer (Increased chance)
+      return symbolTypes[Math.floor(Math.random() * symbolTypes.length)];
+    }
+
+    start() {
+      this.state = 'SPINNING';
+      this.speed = 0;
+      for(let i=0; i<20; i++) this.symbols.push(this.getRandomSymbol());
+
+      // Целевая позиция
+      this.targetOffset = this.offset + 2500 + (this.index * 600) + (Math.random() * 800);
+      this.targetOffset = Math.floor(this.targetOffset / SYMBOL_SIZE) * SYMBOL_SIZE;
+    }
+
+    update() {
+      if (this.state === 'STOPPED') return;
+
+      if (this.state === 'SPINNING') {
+        if (this.speed < 45) this.speed += 2.5;
+        if (this.targetOffset - this.offset < 900) this.state = 'STOPPING';
+      }
+
+      if (this.state === 'STOPPING') {
+        const remaining = this.targetOffset - this.offset;
+        this.speed = remaining * 0.12;
+        if (this.speed < 2) this.speed = 2;
+
+        if (Math.abs(remaining) < 2) {
+          this.offset = this.targetOffset;
+          this.speed = 0;
+          this.state = 'STOPPED';
+          checkEndGame();
+        }
+      }
+      this.offset += this.speed;
+    }
+
+    draw() {
+      const centerX = this.x + REEL_WIDTH / 2;
+      const centerY = canvas.height / 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(this.x, 0, REEL_WIDTH, canvas.height);
+      ctx.clip();
+
+      const startIndex = Math.floor(this.offset / SYMBOL_SIZE);
+
+      for (let i = -2; i < 4; i++) {
+        let symbolIndex = startIndex + i;
+        // Безопасный индекс
+        if (symbolIndex < 0) symbolIndex = 0;
+        if (symbolIndex >= this.symbols.length) symbolIndex = this.symbols.length - 1;
+
+        const symbol = this.symbols[symbolIndex];
+        const y = centerY + (i * SYMBOL_SIZE) - (this.offset % SYMBOL_SIZE);
+
+        if (this.speed > 25) {
+          ctx.filter = 'blur(5px)';
+        } else {
+          ctx.filter = 'none';
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = symbol.color;
+        }
+
+        // Card BG
+        ctx.fillStyle = "rgba(20, 20, 20, 0.9)";
+        ctx.beginPath();
+        ctx.roundRect(centerX - 65, y - 50, 130, 100, 12);
+        ctx.fill();
+
+        ctx.strokeStyle = symbol.color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Emoji
+        ctx.font = "55px 'Segoe UI Emoji'";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff";
+        ctx.fillText(symbol.char, centerX, y - 8);
+
+        // Name
+        ctx.font = "bold 16px 'Share Tech Mono'";
+        ctx.fillStyle = symbol.color;
+        ctx.shadowBlur = 0;
+        ctx.fillText(symbol.name, centerX, y + 32);
+      }
+      ctx.restore();
+    }
+  }
+
+  // === UI & SYSTEM ===
+
+  function log(msg, type = 'info') {
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    if (type === 'error') div.className += ' log-error';
+    if (type === 'win') div.className += ' log-win';
+
+    // Короткое время для мобилки
+    const time = new Date().toLocaleTimeString('ru-RU', {hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    div.innerText = `[${time}] ${msg}`;
+    terminalDiv.insertBefore(div, terminalDiv.firstChild);
+    if (terminalDiv.children.length > 15) terminalDiv.removeChild(terminalDiv.lastChild);
+  }
+
+  function spawnParticles() {
+    for(let i=0; i<80; i++) {
+      const x = canvas.width / 2;
+      const y = canvas.height / 2;
+      const color = Math.random() > 0.5 ? COLORS.neonBlue : COLORS.neonPink;
+      particles.push(new Particle(x, y, color));
+    }
+  }
+
+  function spin() {
+    if (isSpinning) return;
+
+    // Проверяем, есть ли Web Audio Context (можно добавить звук, но пока без него)
+
+    isSpinning = true;
+    winOverlayAlpha = 0;
+    btn.disabled = true;
+    btn.innerHTML = "DEPLOYING...";
+    btn.style.boxShadow = "none";
+
+    log(">> Starting Pipeline...", "info");
+
+    reels.forEach((r, i) => {
+      setTimeout(() => r.start(), i * 150);
+    });
+  }
+
+  function checkEndGame() {
+    if (reels.every(r => r.state === 'STOPPED')) {
+      isSpinning = false;
+      btn.disabled = false;
+      btn.innerHTML = "EXECUTE DEPLOY";
+      btn.style.boxShadow = `0 0 10px ${COLORS.neonBlue}`;
+
+      const results = reels.map(r => {
+        const idx = Math.round((r.offset + SYMBOL_SIZE/2) / SYMBOL_SIZE);
+        return r.symbols[idx] || r.symbols[r.symbols.length-1];
+      });
+      analyze(results);
+    }
+  }
+
+  function analyze(res) {
+    const counts = {};
+    res.forEach(r => counts[r.name] = (counts[r.name] || 0) + 1);
+
+    let win = false;
+
+    if (counts['FILE_HANDLE'] >= 2) {
+      win = true;
+      winMessage = "FILES RECEIVED!";
+      log(">> SUCCESS: File handles injected.", "win");
+      log(">> Salaman Project: Access Granted.", "win");
+    } else if (counts['SIGNER_KEY'] >= 2) {
+      win = true;
+      winMessage = "SIGNER FOUND!";
+      log(">> SUCCESS: Private Key Loaded.", "win");
+      log(">> Ready to sign documents.", "win");
+    } else if (res[0].name === res[1].name && res[1].name === res[2].name) {
+      if (res[0].name !== 'CRASH') {
+        win = true;
+        winMessage = "TRIPLE KILL!";
+        log(`>> Optimization: ${res[0].name}`, "win");
+      } else {
+        log(">> 500 Error. Restart container.", "error");
+      }
+    } else {
+      log(">> Build stable. No new features.");
+    }
+
+    if (win) {
+      spawnParticles();
+      winOverlayAlpha = 1;
+    }
+  }
+
+  function loop(time) {
+    const dt = time - lastTime;
+    lastTime = time;
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Линия посередине
+    ctx.strokeStyle = "rgba(0, 243, 255, 0.2)";
+    ctx.beginPath();
+    ctx.moveTo(0, canvas.height/2);
+    ctx.lineTo(canvas.width, canvas.height/2);
+    ctx.stroke();
+
+    // Барабаны
+    reels.forEach(r => {
+      r.update();
+      r.draw();
+    });
+
+    // Виньетка
+    const grad = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 300, canvas.width/2, canvas.height/2, 500);
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(1, "rgba(0,0,0,0.95)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,canvas.width, canvas.height);
+
+    // Яркая линия
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = COLORS.neonRed;
+    ctx.strokeStyle = "rgba(255, 0, 85, 0.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(10, canvas.height/2);
+    ctx.lineTo(canvas.width - 10, canvas.height/2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Частицы
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.update();
+      p.draw(ctx);
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Оверлей
+    if (winOverlayAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = winOverlayAlpha;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = COLORS.neonGreen;
+      ctx.fillStyle = COLORS.neonGreen;
+      ctx.font = "bold 60px 'Share Tech Mono'";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(winMessage, canvas.width/2, canvas.height/2);
+      ctx.restore();
+      winOverlayAlpha -= 0.008;
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // Init
+  for (let i = 0; i < REEL_COUNT; i++) reels.push(new Reel(i));
+  btn.addEventListener('click', spin);
+  requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
